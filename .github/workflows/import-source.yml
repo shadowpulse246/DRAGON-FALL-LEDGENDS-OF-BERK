@@ -1,0 +1,48 @@
+name: Import Dragon Fall Source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Extract source archive
+        shell: bash
+        run: |
+          ARCHIVE="Dragon_Fall_Legends_of_Berk_Source_0.26.4-dev.1.zip"
+          if [[ ! -f "$ARCHIVE" ]]; then
+            echo "::error::Upload $ARCHIVE to the repository root first."
+            exit 1
+          fi
+
+          mkdir -p /tmp/dragonfall
+          unzip -q "$ARCHIVE" -d /tmp/dragonfall
+
+          shopt -s dotglob nullglob
+          items=(/tmp/dragonfall/*)
+          if [[ ${#items[@]} -eq 1 && -d "${items[0]}" ]]; then
+            cp -a "${items[0]}"/. .
+          else
+            cp -a /tmp/dragonfall/. .
+          fi
+
+          rm -f "$ARCHIVE"
+
+      - name: Commit imported source
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No source changes to commit."
+          else
+            git commit -m "Import Dragon Fall source archive"
+            git push
+          fi
